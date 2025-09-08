@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Life Story Saver</title>
+  <meta name="description" content="A beautiful single‑file website for saving life stories locally in your browser (no server)." />
+  <style>
+    :root{
+      --bg: #0b0f14;
+      --panel:#121821;
+      --muted:#97a3b6;
+      --text:#e6edf5;
+      --primary:#7c9eff;
+      --accent:#78f3c0;
+      --danger:#ff6b6b;
+      --yellow:#ffd166;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 16px;
+    }
+    :root.light{
+      --bg:#f5f7fb;
+      --panel:#ffffff;
+      --muted:#5e6a80;
+      --text:#1b2430;
+      --primary:#445de6;
+      --accent:#1dbf7c;
+      --danger:#d83a56;
+      --yellow:#b8860b;
+      --shadow: 0 12px 28px rgba(26,32,44,.12);
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;height:100%;}
+    body{font:16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";background:var(--bg);color:var(--text);}
+    
+    /* Layout */
+    .app{display:grid;grid-template-columns: 300px 1fr;grid-template-rows:auto 1fr;grid-template-areas:"topbar topbar" "sidebar main";min-height:100vh;gap:18px;padding:18px;}
+    .topbar{grid-area:topbar;background:linear-gradient(120deg, rgba(124,158,255,.15), rgba(120,243,192,.10));border:1px solid rgba(255,255,255,.08);backdrop-filter:saturate(120%) blur(8px);padding:12px 16px;border-radius:var(--radius);display:flex;align-items:center;gap:12px;box-shadow:var(--shadow)}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.2px}
+    .brand .logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:radial-gradient(100% 100% at 0% 0%, var(--primary), var(--accent));color:#0b0f14;box-shadow:inset 0 0 0 2px #0002}
+    .chip{padding:6px 10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:999px;color:var(--muted);font-size:12px}
+    .topbar .spacer{flex:1}
+    .search{flex:1;max-width:520px;display:flex;gap:8px}
+    .search input{flex:1;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:var(--panel);color:var(--text);outline:none}
+    .search input::placeholder{color:var(--muted)}
+    .btn{appearance:none;border:0;border-radius:12px;padding:10px 12px;background:var(--primary);color:white;font-weight:700;cursor:pointer;box-shadow:var(--shadow);display:inline-flex;align-items:center;gap:8px}
+    .btn.secondary{background:rgba(255,255,255,.06);color:var(--text);border:1px solid rgba(255,255,255,.1);font-weight:600}
+    .btn.ghost{background:transparent;border:1px dashed rgba(255,255,255,.22);color:var(--muted)}
+    .icon{width:18px;height:18px;display:inline-block}
+    .sidebar{grid-area:sidebar;background:var(--panel);border-radius:var(--radius);padding:16px;border:1px solid rgba(255,255,255,.08);box-shadow:var(--shadow);display:flex;flex-direction:column;gap:16px}
+    .main{grid-area:main}
+    .grid{display:grid;grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));gap:16px}
+    .card{background:var(--panel);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+    .card .cover{height:140px;border-radius:12px;background:#0e141c;object-fit:cover;width:100%}
+    .card h3{margin:6px 0 4px;font-size:18px}
+    .muted{color:var(--muted);font-size:13px}
+    .badges{display:flex;flex-wrap:wrap;gap:6px}
+    .badge{font-size:12px;padding:4px 8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:999px;color:var(--muted)}
+    .row{display:flex;align-items:center;gap:8px}
+    .row.space{justify-content:space-between}
+    .controls{display:flex;gap:8px}
+    .iconbtn{border:0;border-radius:10px;padding:8px;cursor:pointer;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:var(--text)}
+    .iconbtn.danger{background:rgba(255,0,0,.12);border-color:rgba(255,0,0,.25)}
+    .iconbtn.fav{background:rgba(255,215,0,.12);border-color:rgba(255,215,0,.25)}
+
+    /* Sidebar sections */
+    .section{background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.00));border:1px solid rgba(255,255,255,.08);padding:12px;border-radius:14px}
+    .section h4{margin:0 0 8px;font-size:14px;color:var(--muted);letter-spacing:.3px;text-transform:uppercase}
+    .kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .kpi .box{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px}
+    .kpi .num{font-weight:800;font-size:20px}
+    .filters label{display:block;font-size:13px;color:var(--muted);margin-top:6px}
+    .filters input, .filters select{width:100%;padding:9px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:transparent;color:var(--text);outline:none}
+
+    /* Modal */
+    dialog{border:0;border-radius:18px;width:min(920px, 96vw);padding:0;box-shadow:var(--shadow);background:var(--panel);color:var(--text)}
+    dialog::backdrop{background:rgba(3,6,12,.6)}
+    .modal-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+    .modal-body{padding:14px 16px;display:grid;grid-template-columns: 1fr 320px;gap:16px}
+    .modal-foot{padding:14px 16px;border-top:1px solid rgba(255,255,255,.08);display:flex;gap:8px;justify-content:flex-end}
+    .form label{font-size:13px;color:var(--muted)}
+    .form input[type="text"], .form input[type="date"], .form textarea, .form select{width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:transparent;color:var(--text);outline:none}
+    .form textarea{height:220px;resize:vertical}
+    .preview{border:1px dashed rgba(255,255,255,.18);border-radius:12px;padding:10px;min-height:180px}
+    .cover-preview{width:100%;height:180px;border-radius:12px;object-fit:cover;background:rgba(255,255,255,.04)}
+
+    /* Pills + timeline */
+    .pills{display:flex;gap:8px;flex-wrap:wrap}
+    .pill{padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);font-size:12px;color:var(--muted);cursor:pointer}
+    .timeline{margin-top:12px}
+    .time-group{margin:10px 0}
+    .time-title{font-weight:800;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.3px}
+    .time-item{padding:10px;border:1px solid rgba(255,255,255,.08);border-radius:12px;margin-top:6px;background:rgba(255,255,255,.03)}
+
+    /* Responsive */
+    @media (max-width: 980px){
+      .app{grid-template-columns:1fr;grid-template-areas:"topbar" "main";}
+      .sidebar{display:none}
+      .modal-body{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">📝</div>
+        <div>
+          <div>Life Story Saver</div>
+          <div class="chip">Private • Stored locally</div>
+        </div>
+      </div>
+
+      <div class="search">
+        <input id="search" type="search" placeholder="Search title, tags, content… ( / )" />
+      </div>
+
+      <button id="newBtn" class="btn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg> New Story (N)</button>
+      <button id="themeBtn" class="btn secondary" title="Toggle theme (T)">🌗</button>
+      <div class="spacer"></div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="section">
+        <h4>Stats</h4>
+        <div class="kpi">
+          <div class="box"><div class="num" id="kStories">0</div><div class="muted">Stories</div></div>
+          <div class="box"><div class="num" id="kWords">0</div><div class="muted">Words</div></div>
+        </div>
+      </div>
+
+      <div class="section filters">
+        <h4>Filters</h4>
+        <label>Tag</label>
+        <select id="tagFilter"><option value="">All tags</option></select>
+        <label>From</label>
+        <input id="fromDate" type="date" />
+        <label>To</label>
+        <input id="toDate" type="date" />
+        <label>Sort</label>
+        <select id="sortSelect">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="title">Title A→Z</option>
+          <option value="fav">Pinned first</option>
+        </select>
+        <div class="row" style="margin-top:10px; gap:8px; flex-wrap:wrap">
+          <button id="clearFilters" class="btn ghost">Clear</button>
+          <button id="timelineToggle" class="btn secondary">Timeline</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h4>Data</h4>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <button id="exportBtn" class="btn secondary">Export JSON</button>
+          <label class="btn ghost" style="cursor:pointer">
+            Import JSON
+            <input id="importFile" type="file" accept="application/json" hidden />
+          </label>
+          <button id="clearAll" class="btn danger" style="background:var(--danger)">Clear All</button>
+        </div>
+        <p class="muted" style="margin-top:8px">Tip: Your stories live in this browser (localStorage). Export regularly for backup.</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div id="cards" class="grid"></div>
+      <div id="timeline" class="timeline" hidden></div>
+    </main>
+  </div>
+
+  <!-- Create/Edit Modal -->
+  <dialog id="editor">
+    <form method="dialog" id="storyForm">
+      <div class="modal-head">
+        <div class="row">
+          <strong id="modalTitle">New Story</strong>
+          <span class="chip" id="draftChip" hidden>Draft autosaved</span>
+        </div>
+        <button class="iconbtn" value="cancel" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form">
+          <label>Title</label>
+          <input id="fTitle" type="text" placeholder="My unforgettable day" required />
+          <label style="margin-top:8px">Date</label>
+          <input id="fDate" type="date" />
+          <label style="margin-top:8px">Tags (comma)</label>
+          <input id="fTags" type="text" placeholder="family, travel, school" />
+          <label style="margin-top:8px">Mood</label>
+          <select id="fMood">
+            <option value="🙂">🙂 Neutral</option>
+            <option value="😀">😀 Happy</option>
+            <option value="🥳">🥳 Celebrating</option>
+            <option value="😢">😢 Sad</option>
+            <option value="😡">😡 Angry</option>
+            <option value="😌">😌 Calm</option>
+            <option value="🤔">🤔 Reflective</option>
+          </select>
+          <label style="margin-top:8px">Content</label>
+          <textarea id="fContent" placeholder="Write your story here. Basic *markdown* supported (**, *, #, lists)."></textarea>
+          <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
+            <button id="saveBtn" class="btn" value="">Save (Ctrl/⌘+S)</button>
+            <button id="saveNewBtn" class="btn secondary" value="">Save & New</button>
+            <button id="previewBtn" class="btn secondary" value="">Preview</button>
+          </div>
+        </div>
+        <div>
+          <div class="preview">
+            <img id="coverPreview" class="cover-preview" alt="cover preview" />
+          </div>
+          <div class="row" style="margin-top:8px; gap:8px; flex-wrap:wrap">
+            <label class="btn ghost" style="cursor:pointer">Upload Cover<input id="fCover" type="file" accept="image/*" hidden /></label>
+            <button id="removeCover" class="btn ghost" type="button">Remove Cover</button>
+            <label class="btn ghost" style="cursor:pointer">Attach Images<input id="fImages" type="file" accept="image/*" multiple hidden /></label>
+          </div>
+          <div style="margin-top:12px">
+            <h4 class="muted" style="margin:0 0 6px">Attachments</h4>
+            <div id="attachList" class="pills"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn secondary" value="cancel">Cancel</button>
+        <button class="btn" id="submitBtn" value="default">Save Story</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- View Modal -->
+  <dialog id="viewer">
+    <div class="modal-head">
+      <div class="row" style="gap:8px">
+        <strong id="vTitle">Title</strong>
+        <span class="chip" id="vMeta"></span>
+      </div>
+      <button class="iconbtn" value="cancel" onclick="viewer.close()" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body" style="grid-template-columns:1fr">
+      <img id="vCover" class="cover" style="height:260px" alt="cover" />
+      <div id="vContent" style="margin-top:12px"></div>
+      <div id="vImages" class="pills" style="margin-top:12px"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn secondary" onclick="printStory()">Print</button>
+      <button class="btn" onclick="viewer.close()">Close</button>
+    </div>
+  </dialog>
+
+  <template id="cardTpl">
+    <div class="card">
+      <img class="cover" alt="cover" />
+      <h3></h3>
+      <div class="muted small"></div>
+      <div class="badges"></div>
+      <div class="row space">
+        <div class="row" style="gap:6px"><span class="muted" data-wordcount></span></div>
+        <div class="controls">
+          <button class="iconbtn fav" title="Pin/Unpin" data-pin>⭐</button>
+          <button class="iconbtn" title="View" data-view>👁️</button>
+          <button class="iconbtn" title="Edit" data-edit>✏️</button>
+          <button class="iconbtn danger" title="Delete" data-del>🗑️</button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <script>
+    // === Utilities ===
+    const el = (q, root=document) => root.querySelector(q);
+    const els = (q, root=document) => [...root.querySelectorAll(q)];
+    const fmtDate = d => d ? new Date(d).toLocaleDateString(undefined, {year:'numeric', month:'short', day:'2-digit'}) : '';
+    const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const words = s => (s||'').trim().split(/\s+/).filter(Boolean).length;
+    const md = (t='') => {
+      // tiny markdown → HTML (safe subset)
+      return t
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+        .replace(/^###\s?(.*)$/gm,'<h3>$1</h3>')
+        .replace(/^##\s?(.*)$/gm,'<h2>$1</h2>')
+        .replace(/^#\s?(.*)$/gm,'<h1>$1</h1>')
+        .replace(/^\s*[-*]\s+(.*)$/gm,'<li>$1</li>')
+        .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g,'<em>$1</em>')
+        .replace(/`([^`]+)`/g,'<code>$1</code>')
+        .replace(/\n\n/g,'</p><p>')
+        .replace(/\n/g,'<br>')
+        .replace(/^<p>/,'<p>');
+    };
+
+    // === Storage ===
+    const KEY = 'lifeStorySaver.v1';
+    const DraftKEY = 'lifeStorySaver.draft';
+    const load = () => JSON.parse(localStorage.getItem(KEY) || '[]');
+    const save = (arr) => localStorage.setItem(KEY, JSON.stringify(arr));
+
+    // === App State ===
+    let stories = load();
+    let editId = null;
+
+    // === Elements ===
+    const cards = el('#cards');
+    const timeline = el('#timeline');
+    const search = el('#search');
+    const tagFilter = el('#tagFilter');
+    const fromDate = el('#fromDate');
+    const toDate = el('#toDate');
+    const sortSelect = el('#sortSelect');
+    const clearFilters = el('#clearFilters');
+    const timelineToggle = el('#timelineToggle');
+
+    const kStories = el('#kStories');
+    const kWords = el('#kWords');
+
+    const editor = el('#editor');
+    const storyForm = el('#storyForm');
+    const fTitle = el('#fTitle');
+    const fDate = el('#fDate');
+    const fTags = el('#fTags');
+    const fMood = el('#fMood');
+    const fContent = el('#fContent');
+    const fCover = el('#fCover');
+    const fImages = el('#fImages');
+    const coverPreview = el('#coverPreview');
+    const attachList = el('#attachList');
+    const draftChip = el('#draftChip');
+
+    const saveBtn = el('#saveBtn');
+    const saveNewBtn = el('#saveNewBtn');
+    const previewBtn = el('#previewBtn');
+    const removeCover = el('#removeCover');
+
+    const viewer = el('#viewer');
+    const vTitle = el('#vTitle');
+    const vMeta = el('#vMeta');
+    const vCover = el('#vCover');
+    const vContent = el('#vContent');
+    const vImages = el('#vImages');
+
+    // === Theme ===
+    const root = document.documentElement;
+    const THEME_KEY = 'lifeStorySaver.theme';
+    function applyTheme(){
+      const theme = localStorage.getItem(THEME_KEY) || 'dark';
+      root.classList.toggle('light', theme==='light');
+    }
+    applyTheme();
+    el('#themeBtn').onclick = () => {
+      const cur = localStorage.getItem(THEME_KEY) || 'dark';
+      const next = cur==='dark'?'light':'dark';
+      localStorage.setItem(THEME_KEY, next);
+      applyTheme();
+    };
+
+    // === Render ===
+    function computeStats(list){
+      const totalWords = list.reduce((s,x)=>s+words(x.content),0);
+      kStories.textContent = list.length;
+      kWords.textContent = totalWords.toLocaleString();
+    }
+
+    function buildTagOptions(){
+      const tags = new Set();
+      stories.forEach(s => (s.tags||[]).forEach(t=>tags.add(t)) );
+      const cur = tagFilter.value;
+      tagFilter.innerHTML = '<option value="">All tags</option>' + [...tags].sort().map(t=>`<option${cur===t?' selected':''}>${t}</option>`).join('');
+    }
+
+    function storyMatches(s){
+      const q = search.value.toLowerCase();
+      if(q){
+        const hay = [s.title, s.content, (s.tags||[]).join(','), s.mood].join(' ').toLowerCase();
+        if(!hay.includes(q)) return false;
+      }
+      const tf = tagFilter.value;
+      if(tf && !(s.tags||[]).includes(tf)) return false;
+      const fd = fromDate.value ? new Date(fromDate.value) : null;
+      const td = toDate.value ? new Date(toDate.value) : null;
+      if(fd && new Date(s.date) < fd) return false;
+      if(td && new Date(s.date) > td) return false;
+      return true;
+    }
+
+    function sortStories(list){
+      const mode = sortSelect.value;
+      const copy = [...list];
+      if(mode==='newest') copy.sort((a,b)=> new Date(b.date||0)-new Date(a.date||0));
+      if(mode==='oldest') copy.sort((a,b)=> new Date(a.date||0)-new Date(b.date||0));
+      if(mode==='title') copy.sort((a,b)=> (a.title||'').localeCompare(b.title||''));
+      if(mode==='fav') copy.sort((a,b)=> (b.pinned|0)-(a.pinned|0) || new Date(b.date||0)-new Date(a.date||0));
+      return copy;
+    }
+
+    function renderCards(){
+      const filtered = stories.filter(storyMatches);
+      const list = sortStories(filtered);
+      computeStats(list);
+      buildTagOptions();
+      cards.innerHTML = '';
+      list.forEach(s => {
+        const tpl = el('#cardTpl').content.cloneNode(true);
+        const card = tpl.querySelector('.card');
+        const img = tpl.querySelector('img.cover');
+        img.src = s.cover || '';
+        img.style.display = s.cover ? 'block' : 'none';
+        tpl.querySelector('h3').textContent = (s.pinned?'⭐ ':'') + s.title;
+        tpl.querySelector('.muted.small').textContent = `${s.mood||''} • ${fmtDate(s.date)}${s.location? ' • '+s.location:''}`;
+        tpl.querySelector('[data-wordcount]').textContent = words(s.content)+ ' words';
+        const tagWrap = tpl.querySelector('.badges');
+        (s.tags||[]).forEach(t=>{
+          const b=document.createElement('span');b.className='badge';b.textContent=t;tagWrap.appendChild(b);
+        });
+        // controls
+        tpl.querySelector('[data-view]').onclick = ()=> openViewer(s.id);
+        tpl.querySelector('[data-edit]').onclick = ()=> openEditor(s.id);
+        tpl.querySelector('[data-del]').onclick = ()=> delStory(s.id);
+        tpl.querySelector('[data-pin]').onclick = ()=> togglePin(s.id);
+        cards.appendChild(tpl);
+      });
+      timeline.hidden = true;
+      cards.hidden = false;
+    }
+
+    function renderTimeline(){
+      const filtered = sortStories(stories.filter(storyMatches));
+      const groups = {};
+      filtered.forEach(s => {
+        const y = (new Date(s.date||Date.now())).getFullYear();
+        const m = (new Date(s.date||Date.now())).toLocaleString(undefined,{month:'long'});
+        const k = `${y} • ${m}`;
+        (groups[k] ||= []).push(s);
+      });
+      timeline.innerHTML = '';
+      Object.keys(groups).sort((a,b)=>{
+        const [ya,ma] = a.split(' • ');
+        const [yb,mb] = b.split(' • ');
+        return yb-ya || new Date(mb+" 1, "+yb) - new Date(ma+" 1, "+ya);
+      }).forEach(k=>{
+        const wrap = document.createElement('div');
+        wrap.className='time-group';
+        wrap.innerHTML = `<div class="time-title">${k}</div>`;
+        groups[k].forEach(s=>{
+          const item = document.createElement('div');
+          item.className='time-item';
+          item.innerHTML = `<div class="row space"><strong>${s.title}</strong><span class="muted">${s.mood||''} • ${fmtDate(s.date)}</span></div>`;
+          item.onclick = ()=> openViewer(s.id);
+          wrap.appendChild(item);
+        });
+        timeline.appendChild(wrap);
+      });
+      cards.hidden = true;
+      timeline.hidden = false;
+    }
+
+    function refresh(){
+      renderCards();
+    }
+
+    // === CRUD ===
+    function upsert(story){
+      const i = stories.findIndex(x=>x.id===story.id);
+      if(i>-1) stories[i]=story; else stories.unshift(story);
+      save(stories);
+      refresh();
+    }
+    function delStory(id){
+      if(!confirm('Delete this story?')) return;
+      stories = stories.filter(s=>s.id!==id);
+      save(stories);
+      refresh();
+    }
+    function togglePin(id){
+      const s = stories.find(x=>x.id===id);
+      if(s){ s.pinned = !s.pinned; save(stories); refresh(); }
+    }
+
+    // === Editor ===
+    function clearForm(){
+      editId = null;
+      fTitle.value = '';
+      fDate.valueAsNumber = Date.now();
+      fTags.value = '';
+      fMood.value = '🙂';
+      fContent.value = '';
+      coverPreview.src = '';
+      coverPreview.style.display = 'none';
+      attachList.innerHTML = '';
+      draftChip.hidden = true;
+      localStorage.removeItem(DraftKEY);
+      storyForm.dataset.attach = JSON.stringify([]);
+    }
+
+    function openEditor(id=null){
+      clearForm();
+      if(id){
+        const s = stories.find(x=>x.id===id);
+        if(!s) return;
+        editId = id;
+        el('#modalTitle').textContent = 'Edit Story';
+        fTitle.value = s.title || '';
+        fDate.value = s.date ? new Date(s.date).toISOString().slice(0,10) : '';
+        fTags.value = (s.tags||[]).join(', ');
+        fMood.value = s.mood || '🙂';
+        fContent.value = s.content || '';
+        if(s.cover){coverPreview.src = s.cover; coverPreview.style.display='block';}
+        const at = s.images || [];
+        storyForm.dataset.attach = JSON.stringify(at);
+        renderAttachPills(at);
+      } else {
+        el('#modalTitle').textContent = 'New Story';
+      }
+      editor.showModal();
+      fTitle.focus();
+    }
+
+    function renderAttachPills(arr){
+      attachList.innerHTML = '';
+      arr.forEach((src,i)=>{
+        const a = document.createElement('span');
+        a.className='pill';
+        a.innerHTML = `📎 Image ${i+1}`;
+        a.onclick = ()=> window.open(src, '_blank');
+        attachList.appendChild(a);
+      })
+    }
+
+    function dataURL(file){
+      return new Promise(res=>{ const r=new FileReader(); r.onload=e=>res(e.target.result); r.readAsDataURL(file); });
+    }
+
+    fCover.onchange = async (e)=>{
+      const file = e.target.files?.[0];
+      if(!file) return;
+      const url = await dataURL(file);
+      coverPreview.src = url; coverPreview.style.display='block';
+    };
+
+    removeCover.onclick = ()=>{ coverPreview.src=''; coverPreview.style.display='none'; };
+
+    fImages.onchange = async (e)=>{
+      const files = [...(e.target.files||[])].slice(0,12);
+      const cur = JSON.parse(storyForm.dataset.attach||'[]');
+      for(const f of files){ cur.push(await dataURL(f)); }
+      storyForm.dataset.attach = JSON.stringify(cur);
+      renderAttachPills(cur);
+    };
+
+    // Autosave draft while typing
+    storyForm.addEventListener('input', ()=>{
+      const draft = {
+        title: fTitle.value, date: fDate.value, tags: fTags.value, mood: fMood.value,
+        content: fContent.value, cover: coverPreview.src||'', images: JSON.parse(storyForm.dataset.attach||'[]'), editId
+      };
+      localStorage.setItem(DraftKEY, JSON.stringify(draft));
+      draftChip.hidden = false;
+    });
+
+    // Restore draft if available
+    (function(){
+      const d = localStorage.getItem(DraftKEY);
+      if(d){ try{
+        const x = JSON.parse(d);
+        openEditor(x.editId || null);
+        fTitle.value = x.title||''; fDate.value = x.date||''; fTags.value = x.tags||''; fMood.value = x.mood||'🙂'; fContent.value = x.content||'';
+        if(x.cover){ coverPreview.src=x.cover; coverPreview.style.display='block'; }
+        storyForm.dataset.attach = JSON.stringify(x.images||[]);
+        renderAttachPills(x.images||[]);
+        draftChip.hidden = false;
+      }catch{ /* ignore */ }
+      }
+    })();
+
+    function formToStory(){
+      const tags = fTags.value.split(',').map(s=>s.trim()).filter(Boolean);
+      const s = {
+        id: editId || uid(),
+        title: fTitle.value.trim(),
+        date: fDate.value || new Date().toISOString().slice(0,10),
+        tags,
+        mood: fMood.value,
+        content: fContent.value,
+        cover: coverPreview.style.display==='block' ? coverPreview.src : '',
+        images: JSON.parse(storyForm.dataset.attach||'[]'),
+        pinned: (stories.find(x=>x.id===editId)||{}).pinned || false,
+        createdAt: editId ? (stories.find(x=>x.id===editId)||{}).createdAt : Date.now(),
+        updatedAt: Date.now()
+      };
+      return s;
+    }
+
+    storyForm.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const s = formToStory();
+      if(!s.title){ alert('Please enter a title'); return; }
+      upsert(s);
+      editor.close();
+      clearForm();
+    });
+
+    saveBtn.onclick = (e)=>{ e.preventDefault(); storyForm.requestSubmit(); };
+    saveNewBtn.onclick = (e)=>{ e.preventDefault(); const wasEdit = !!editId; storyForm.requestSubmit(); if(!wasEdit) openEditor(); };
+    previewBtn.onclick = (e)=>{ e.preventDefault(); const s=formToStory(); openViewer(null, s); };
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e)=>{
+      if(e.key==='/' && document.activeElement!==search){ e.preventDefault(); search.focus(); }
+      if(e.key.toLowerCase()==='n' && !editor.open && !viewer.open){ e.preventDefault(); openEditor(); }
+      if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='s' && editor.open){ e.preventDefault(); storyForm.requestSubmit(); }
+      if(e.key.toLowerCase()==='t'){ el('#themeBtn').click(); }
+    });
+
+    // === Viewer ===
+    function openViewer(id, tempStory=null){
+      const s = tempStory || stories.find(x=>x.id===id);
+      if(!s) return;
+      vTitle.textContent = s.title;
+      vMeta.textContent = `${s.mood||''} • ${fmtDate(s.date)}${s.tags?.length? ' • '+s.tags.join(', '):''}`;
+      vCover.src = s.cover || '';
+      vCover.style.display = s.cover ? 'block' : 'none';
+      vContent.innerHTML = `<p>${md(s.content)}</p>`;
+      vImages.innerHTML = '';
+      (s.images||[]).forEach((src,i)=>{
+        const a = document.createElement('span'); a.className='pill'; a.textContent=`📎 Image ${i+1}`; a.onclick=()=>window.open(src,'_blank'); vImages.appendChild(a);
+      });
+      viewer.showModal();
+    }
+
+    function printStory(){
+      const w = window.open('', '_blank');
+      w.document.write(`<html><head><title>${vTitle.textContent}</title></head><body>`);
+      if(vCover.src) w.document.write(`<img src="${vCover.src}" style="max-width:100%">`);
+      w.document.write(vContent.innerHTML);
+      w.document.write('</body></html>');
+      w.document.close();
+      w.focus();
+      w.print();
+    }
+
+    // === Filters & Actions ===
+    [search, tagFilter, fromDate, toDate, sortSelect].forEach(x=> x.addEventListener('input', refresh));
+    clearFilters.onclick = ()=>{ search.value=''; tagFilter.value=''; fromDate.value=''; toDate.value=''; sortSelect.value='newest'; refresh(); };
+    timelineToggle.onclick = ()=> timeline.hidden ? renderTimeline() : (timeline.hidden=true, cards.hidden=false);
+
+    // === Export/Import/Clear ===
+    el('#exportBtn').onclick = ()=>{
+      const blob = new Blob([JSON.stringify(stories, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download=`life-stories-${new Date().toISOString().slice(0,10)}.json`; a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),2000);
+    };
+
+    el('#importFile').onchange = async (e)=>{
+      const file = e.target.files?.[0]; if(!file) return;
+      const text = await file.text();
+      try{
+        const data = JSON.parse(text);
+        if(!Array.isArray(data)) throw new Error('Invalid file');
+        if(!confirm('Import and replace current stories? (A backup export is recommended)')) return;
+        stories = data;
+        save(stories);
+        refresh();
+      }catch(err){ alert('Import failed: '+err.message); }
+    };
+
+    el('#clearAll').onclick = ()=>{
+      if(confirm('This will erase ALL stories from this browser. Continue?')){
+        stories = [];
+        save(stories);
+        refresh();
+      }
+    };
+
+    // === Topbar actions ===
+    el('#newBtn').onclick = ()=> openEditor();
+
+    // Initial render
+    refresh();
+  </script>
+</body>
+</html>
